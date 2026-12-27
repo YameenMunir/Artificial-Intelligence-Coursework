@@ -1,0 +1,1478 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec,amsmath,amssymb,newunicodechar,graphicx,longtable,booktabs,array,calc,needspace}
+\usepackage[protrusion=true]{microtype}
+\usepackage{parskip,xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tocloft}
+\setlength{\cftsubsecnumwidth}{2.8em}\setlength{\cftsubsubsecnumwidth}{3.6em}
+\newunicodechar{θ}{\ensuremath{\theta}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\newunicodechar{🡪}{\ensuremath{\rightarrow}}
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\setlength{\emergencystretch}{3em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newcounter{none}
+% image stays on the same page as the caption that follows it
+\newcommand{\reportimage}[2]{\par\nopagebreak\begin{center}\includegraphics[width=#1]{#2}\end{center}\nopagebreak}
+\newcommand{\reportcaption}[1]{\par\nopagebreak{\centering\small\bfseries #1\par}\medskip}
+\begin{document}
+\begin{titlepage}
+\centering
+\includegraphics[width=2.2in]{./media/image1.png}\par\vspace{2cm}
+{\Large ARI CW2\par}\vspace{1cm}
+{\LARGE\bfseries Predictive Maintenance AI Pipeline and Decision Support Agent for SMI\par}\vspace{1.5cm}
+\includegraphics[width=1.6in]{./media/image2.png}\par\vfill
+{\large May 6, 2026\par\medskip STUDENT ID: 4214293\par\medskip WORD COUNT: 4997 WORDS\par}
+\end{titlepage}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+\section{Dataset Description and Experimental
+Design}\label{dataset-description-and-experimental-design}
+
+\subsection{Dataset Overview}\label{dataset-overview}
+
+The dataset (SMI\_Train\_4214293.csv) contains anonymised sensor
+measurements representative of real-world predictive maintenance
+deployments (Susto et al., 2015). The goal is to develop models that
+identify equipment failure events from these readings.
+
+The dataset contains 8000 observations and 171 columns. One column
+corresponds to the target variable (class), while the remaining 170
+columns represent sensor measurements labelled `Sensor\_001' through
+`Sensor\_170'.
+
+\textbf{The target variable is `class':}
+
+\Needspace*{11\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4787}}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4814}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Class}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Meaning}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+neg & Normal equipment operation \\
+pos & Equipment failure event \\
+\end{longtable}
+}
+
+\reportcaption{Table 1 -- Target Variable Class Definitions}
+
+The missing values in the dataset are encoded with the string ``na''.
+These values will need to be converted to numerical missing values (NaN)
+before further analysis or modelling.
+
+To ensure reproducibility, a fixed random seed (SEED=42) and recorded
+library versions were used across all experiments.
+
+\reportimage{3.667in}{./media/image3.png}
+
+\reportcaption{Figure 1.1.1 -- Random Seed Initialisation Python Code Snippet}
+
+\reportimage{3.513in}{./media/image4.png}
+
+\reportcaption{Figure 1.1.2 -- Library Version Output Code Snippet}
+
+\subsection{Initial Dataset Inspection and Structure}\label{initial-dataset-inspection-and-structure}
+
+The dataset was loaded using the Pandas to inspect structure, types, and
+summary statistics (Figures 1.2.1 -- 1.2.3)
+
+\reportimage{4.626in}{./media/image5.png}
+
+\reportcaption{Figure 1.2.1 -- Code Snippet Showing Dataset Import and Structure}
+
+The dataset contains 8000 observations and 171 columns.
+
+\textit{A further inspection of the dataset was conducted:}
+
+\reportimage{6.268in}{./media/image6.png}
+
+\reportcaption{Figure 1.2.2 -- Code Snippet Dataset Structure and Data Types}
+
+\reportimage{5.260in}{./media/image7.png}
+
+\reportcaption{Figure 1.2.3 -- Code Snippet for statistical analysis}
+
+Sensor\_001 shows a highly right-skewed distribution, with the median
+(30,742) substantially below the mean (57,731) and a maximum value of
+2,746,564 far exceeding the 75\textsuperscript{th} percentile (47,664),
+confirming a long upper tail. Indicating that the log transformation
+will be beneficial during preprocessing.
+
+\reportimage{6.268in}{./media/image8.png}
+
+\reportcaption{Figure 1.2.4 -- Code Snippet Displaying the First Five Rows of the Dataset}
+
+This shows that the dataset contains 170 sensor variables and one target
+variable.
+
+\subsection{Class Distribution and Imbalance
+Analysis}\label{class-distribution-and-imbalance-analysis}
+
+The distribution of the target variable was analysed to assess balance.
+
+\reportimage{5.051in}{./media/image9.png}
+
+\reportcaption{Figure 1.3.1 -- Code Snippet for Calculating Total Observations and Class Imbalance}
+
+\Needspace*{11\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\centering\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\centering\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3334}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Class}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Count}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Percentage}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Negative & 7867 & 98.34\% \\
+Positive & 133 & 1.66\% \\
+\end{longtable}
+}
+
+\reportcaption{Table 2 -- Distribution of the Target Classes in the Dataset}
+
+This shows that the dataset is extremely imbalanced, with failure events
+representing only 1.66\% of the total observations.
+
+\reportimage{5.025in}{./media/image10.png}
+
+\reportcaption{Figure 1.3.2.1 -- Code Snippet for Bar Chart Showing Class Distribution (Normal vs Failure)}
+
+\reportimage{4.214in}{./media/image11.png}
+
+\reportcaption{Figure 1.3.2.2-- Bar Chart Showing Class Distribution (Normal vs Failure)}
+
+The extreme imbalance reflects the nature of the predictive maintenance
+problems where the equipment failures occur rarely (He and Garcia,
+2009). Due to this imbalance, accuracy alone is not an appropriate
+performance metric, as a model that predicts only the majority class
+could achieve very high accuracy whilst failing to detect failures.
+
+\subsection{Missing Data Analysis}\label{missing-data-analysis}
+
+The dataset contains missing values that are represented by the string
+``na''. These were converted to into NaN values to allow for proper
+numerical analysis.
+
+\reportimage{6.270in}{./media/image12.png}
+
+\reportcaption{Figure 1.4.1 -- Code Snippet for converting `na' Strings to Na and Updated Dataset Preview}
+
+Sensor values were then converted to a numeric format:
+
+\reportimage{4.697in}{./media/image13.png}
+
+\reportcaption{Figure 1.4.2 -- Code Snippet for converting Sensor Columns to Float and Updated Data Frame Summary}
+
+The dataset is now ready for missingness quantification.
+
+\subsection{Overall Missingness}\label{overall-missingness}
+
+The overall proportion of missing values in the dataset was calculated.
+
+\reportimage{4.737in}{./media/image14.png}
+
+\reportcaption{Figure 1.5 -- Code Snippet for Calculating Overall Dataset Missingness}
+
+The dataset contains approximately 8.29\% missing values across all
+sensor features, concentrated in a small number of sensors (Figure
+1.7.2.2) -- motivating feature-level imputation over wholesale removal.
+
+\subsection{Feature-Level
+Missingness}\label{feature-level-missingness}
+
+The missing values were analysed at the feature level to identify the
+sensor with high levels of missing data.
+
+\reportimage{5.724in}{./media/image15.png}
+
+\reportcaption{Figure 1.6.1 -- Code Snippet for Calculating Missingness per Feature}
+
+The sensor with the highest missingness was also identified.
+
+\reportimage{5.961in}{./media/image16.png}
+
+\reportcaption{Figure 1.6.2 -- Code Snippet for Identifying the Feature with the Highest Missingness}
+
+This analysis revealed that some sensors contain very large proportions
+of missing values, suggesting that missing data handling will be an
+important preprocessing step.
+
+\subsection{Informative Missingness
+Analysis}\label{informative-missingness-analysis}
+
+To investigate whether the missing values are related to system
+failures, missing rates were compared between failure (pos) and normal
+(neg) observations.
+
+\reportimage{5.880in}{./media/image17.png}
+
+\reportcaption{Figure 1.7.1 -- Code Snippet for Comparing Missingness Between Failure and Normal Classes}
+
+The analysis shows that failure cases tend to have higher levels of
+missing sensor readings, suggesting that missingness itself may contain
+useful information for failure detection. Failures have 2.3x more
+missing values information missingness -- justifying binary missingness
+indicators alongside imputation so the model can exploit missingness as
+a predictive signal.
+
+\reportimage{6.268in}{./media/image18.png}
+
+\reportcaption{Figure 1.7.2.1 -- Code Snippet for Missing Value Rate Per Feature (Sorted in Descending order)}
+
+\reportimage{6.268in}{./media/image19.png}
+
+\reportcaption{Figure 1.7.2.2 -- Missing Value Rate Per Feature (Sorted in Descending order)}
+
+Figure 1.7.2.2 visualises the missing value rate for each sensor
+feature, sorted in descending order. The distribution shows a sharp drop
+after the first few features, indicating that high missingness is
+concentrated in a small number of sensors rather than being widespread
+across the dataset. The dashed thresholds at 10\% and 30\% highlight
+natural groupings of features based on their missingness levels, which
+helps to guide the decisions about feature filtering and preprocessing
+in later stages.
+
+\reportimage{6.268in}{./media/image20.png}
+
+\reportcaption{Figure 1.7.3.1 -- Code for Missingness Comparison by Class -- Top 12 Features with Largest Discrepancy}
+
+\reportimage{6.268in}{./media/image21.png}
+
+\reportcaption{Figure 1.7.3.2 -- Missingness Comparison by Class -- Top 12 Features with Largest Discrepancy}
+
+Figure 1.7.3.2 shows the differences between the missing value rates
+between failure and normal observations for the features with the
+largest discrepancies. The missingness is substantially higher in
+failure cases than in normal operation, suggesting that missing sensor
+readings may contain informative signals used for predicting equipment
+failures.
+
+\subsection{Feature Relationships and
+Correlation}\label{feature-relationships-and-correlation}
+
+\reportimage{5.499in}{./media/image22.png}
+
+\reportcaption{Figure 1.8.1 -- Python Code for Spearman Correlation Analysis and Identification of Highly Correlated Feature Pairs}
+
+\reportimage{5.099in}{./media/image23.png}
+
+\reportcaption{Figure 1.8.2.1 -- Python Code for Spearman Correlation Heatmap for the Top 20 Most Discriminating Features}
+
+\reportimage{4.970in}{./media/image24.png}
+
+\reportcaption{Figure 1.8.2.2 -- Spearman Correlation Heatmap for the Top 20 Most Discriminating Features}
+
+The Spearman correlation matrix for the 20 most discriminating sensor
+features. The heatmap indicates that many of these sensors have a strong
+positive correlation, with several pairs correlating close to 1.0,
+suggesting that groups of sensors are capturing similar underlying
+system behaviour and may be responding to related operational
+conditions. One notable exception is Sensor\_146, showing a weaker or
+slightly negative correlation with several other features, indicating
+that it may capture different information compared to highly correlated
+sensors. The strong correlations observed among the many features
+suggest some redundancy in the dataset, whilst a few sensors may provide
+more unique predictive signals for the modelling stage.
+
+\subsection{Experimental Design and Data
+Splitting}\label{experimental-design-and-data-splitting}
+
+To evaluate the models reliably, the dataset was split into training and
+validation sets using a stratified sampling technique to preserve the
+class imbalance.
+
+\reportimage{3.826in}{./media/image25.png}
+
+\reportcaption{Figure 1.9 -- Code Snippet for Stratified Train-Validation Split (80/20) and Dataset Size Summary}
+
+This produces an 80/20 split for the dataset; the validation dataset is
+used for model comparison and threshold optimisation, whilst the
+hyperparameter tuning is performed using cross-validation within the
+training set. The 80:20 ratio was chosen to maximise the training set
+whilst ensuring the validation set retained approximately 27 positive
+instances -- sufficient for reliable threshold calibration given the
+1.66\% failure rate.
+
+\subsection{Cost-Sensitive Learning
+Context}\label{cost-sensitive-learning-context}
+
+The coursework defines asymmetric costs for classification errors:
+
+\Needspace*{11\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Error Type}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Cost}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+False Positive & 10 \\
+False Negative & 500 \\
+\end{longtable}
+}
+
+\reportcaption{Table 3 -- Cost Matrix for Classification Errors}
+
+This asymmetric cost structure follows the cost-sensitive learning
+framework of (Elkan, 2001), in which misclassification costs are
+incorporated into model evaluation rather than treating all errors
+equally.
+
+Missing a failure event is 50 times more costly than generating a false
+alarm. Consequently, model evaluation will focus on minimising the
+operational cost and improving recall for the failure class, rather than
+maximising the overall accuracy of the models.
+
+\subsection{Summary}\label{summary}
+
+The EDA revealed five challenges: severe imbalance (1.66\%), 8.29\%
+missingness, high dimensionality (170 features), informative missingness
+(2.3x higher in failure cases), and strong inter-sensor correlations --
+motivating the processing and evaluation strategies in Section 2:
+stratified splitting, median imputation with missingness indicators,
+variance filtering, and cost-sensitive threshold optimisation given the
+50:1 FN/FP penalty ratio.
+
+\clearpage
+\section{Preprocessing and Model
+Development}\label{preprocessing-and-model-development}
+
+\subsection{Preprocessing Pipeline
+Design}\label{preprocessing-pipeline-design}
+
+\subsubsection{EDA-Driven Design
+Rationale}\label{eda-driven-design-rationale}
+
+The preprocessing pipeline was designed in direct response to three
+EDA-identified challenges: high dimensionality (170 features), severe
+class imbalance (1.66\%), and substantial missingness (8.29\%). All
+choices were justified through EDA evidence rather than domain
+assumptions, and all transformations were fitted on training data only
+to prevent data leakage.
+
+\subsubsection{Target Encoding and Stratified Train-Validation
+Split}\label{target-encoding-and-stratified-train-validation-split}
+
+The target variable was encoded as a binary (0 = neg, 1 = pos). An 80:20
+stratified split was applied to preserve the 1.66\% failure rate across
+both subsets, ensuring fair model assessment and maintaining a clean
+separation between training/validation data and the held-out test set.
+
+\reportimage{4.320in}{./media/image26.png}
+
+\reportcaption{Figure 2.1 -- Code Snippet for Data Preparation and Stratified Split}
+
+\subsubsection{Median Imputation and Missingness
+Indicators}\label{median-imputation-and-missingness-indicators}
+
+Missing values were handled using median imputation, as the right-skewed
+sensor distributions identified in Section 1 make the mean susceptible
+to outlier distortion, whereas the median is more robust. The imputer
+configured with add\_indicator=True, generating a binary missingness
+flag for each affected feature -- preserving the informative missingness
+signal identified in the EDA, where failure cases showed 2.3x higher
+missing rates than normal observations.
+
+\subsubsection{Tree-Based Preprocessing and Variance
+Filtering}\label{tree-based-preprocessing-and-variance-filtering}
+
+For the tree-based models, the preprocessing pipeline consisted of
+median imputation with indicators followed by zero-variance filtering.
+The variance threshold step removed constant features that contributed
+no useful discriminatory signal, including redundant indicator columns
+created during the imputation stage. A zero-variance threshold was
+chosen conservatively, as sparse indicators may still carry a signal for
+the rare failure class.
+
+\reportimage{5.770in}{./media/image27.png}
+
+\reportcaption{Figure 2.2 -- Code Snippet for Tree-Based Preprocessing and Variance Filtering}
+
+\subsubsection{MLP-Specific Transformation and
+Standardisation}\label{mlp-specific-transformation-and-standardisation}
+
+The Multi-Layer Perceptron model required a different preprocessing
+process, since neural networks are more sensitive to feature magnitude
+and distribution. After the median imputation and indicator creation, a
+custom log1p transformation was applied with clipping to zero for
+negative values. Making the transformation numerically safe and reducing
+the influence of heavy right-skew, as identified in the EDA for sensors
+such as Sensor\_001. Standard scaling was then applied, so that the MLP
+received normalised inputs, thus improving the optimisation stability
+during gradient-based learning. Tree-based models were not transformed,
+as they are invariant to order-preserving transformations.
+
+\reportimage{4.502in}{./media/image28.png}
+
+\reportcaption{Figure 2.3 -- Code Snippet for MLP-Specific Transformation and Standardization}
+
+\subsubsection{Leakage Prevention Through Pipeline
+Design}\label{leakage-prevention-through-pipeline-design}
+
+A key strength of this pipeline is that the preprocessing steps were
+embedded inside the scikit-learn Pipeline objects, meaning that they
+were fitted on the training data only and then applied consistently
+during cross-validation and later validation benchmarking. Hence,
+linking back to the coursework's emphasis on leakage prevention,
+structured implementation, and reproducibility.
+
+\subsection{Preprocessing Verification}\label{preprocessing-verification}
+
+\subsubsection{Feature Expansion After
+Preprocessing}\label{feature-expansion-after-preprocessing}
+
+Before the model training, the preprocessing outputs were checked and
+validated to confirm that the pipelines behave as expected. The original
+dataset contained 170 sensor features. After the imputation,
+missingness-indicator generation, and variance filtering, both the
+tree-based and MLP pipelines produced 338 features. Confirming that the
+indicator variables materially expanded the feature space, whilst the
+variance filter removed only constant columns.
+
+\reportimage{5.534in}{./media/image29.png}
+
+\reportcaption{Figure 2.4.1 -- Code Snippet for Verification of Feature Expansion After Preprocessing}
+
+\subsubsection{Verification of Train-Validation
+Split}\label{verification-of-train-validation-split}
+
+The train-validation split was also checked after partitioning the
+dataset. The training set contained 6,400 observations, and the
+validation set contained 1,600 observations. As stratified sampling was
+used, the positive-class ratio remained almost unchanged across both
+subsets. This confirmed that the split preserved the rare-failure
+distribution and supported fair model comparison.
+
+\reportimage{4.607in}{./media/image30.png}
+
+\reportcaption{Figure 2.4.2.1 -- Code Snippet for Preprocessing Output Verification and Feature Expansion Summary}
+
+\reportimage{3.435in}{./media/image31.png}
+
+\reportcaption{Figure 2.4.2.2 -- Preprocessing Output Verification and Feature Expansion Summary}
+
+\subsubsection{Visual Checks Supporting Preprocessing
+Choices}\label{visual-checks-supporting-preprocessing-choices}
+
+\paragraph{Feature Sparsity Plot}\label{feature-sparsity-plot}
+
+The feature sparsity plot showed that zero-heavy sensors were common in
+the training data. In total, 33 features had more than 80\% zero values,
+20 features had between 50\% and 80\% zeros, and 117 features had 50\%
+or fewer zeros. Thus, confirming that sparsity is a meaningful
+characteristic of the dataset rather than an isolated issue, supporting
+the decision to retain the sparse features rather than remove them
+prematurely.
+
+\reportimage{5.151in}{./media/image32.png}
+
+\reportcaption{Figure 2.5.1.1 -- Code Snippet for Proportion of Zero Value per Sensor Feature (Training Data)}
+
+\reportimage{6.268in}{./media/image33.png}
+
+\reportcaption{Figure 2.5.1.2 -- Proportion of Zero Value per Sensor Feature (Training Data)}
+
+\reportimage{3.062in}{./media/image34.png}
+
+\reportcaption{Figure 2.5.1.3 -- Proportion of Zero Value per Sensor Feature (Training Data)}
+
+\paragraph{Log1p-Transformed Sensor
+Distributions}\label{log1p-transformed-sensor-distributions}
+
+The log1p-transformed distributions of the top 12 discriminating sensors
+showed a clearer separation between the normal and failure classes for
+several sensors (variables). This suggests that the transformation
+reduced the skewness whilst preserving the class-related structure.
+These plots therefore support the use of logarithmic transformation and
+scaling in the MLP preprocessing pipeline.
+
+\reportimage{6.268in}{./media/image35.png}
+
+\reportcaption{Figure 2.6.1.1 -- Log1p-Transformed Distributions for the Top 12 Most Discriminating Sensor Features}
+
+\reportimage{6.268in}{./media/image36.png}
+
+\reportcaption{Figure 2.6.1.2 -- Log1p-Transformed Distributions for the Top 12 Most Discriminating Sensor Features}
+
+\subsubsection{Interpretation of Verification
+Results}\label{interpretation-of-verification-results}
+
+Overall, the verification checks confirmed that the preprocessing
+pipeline behaved as intended: the feature space expanded correctly after
+imputation, the stratified split preserved the rare-failure class ratio,
+and both sparsity patterns and distributional shapes aligned with the
+chosen transformations. Each figure is interpreted analytically, linking
+observed patterns to modelling decisions. The results validate that the
+processing steps were appropriate and grounded in the structure of the
+training data.
+
+\subsection{Model Development and Hyperparameter Tuning}\label{model-development-and-hyperparameter-tuning}
+
+\subsubsection{Validation Strategy and Imbalance
+Handling}\label{validation-strategy-and-imbalance-handling}
+
+All three models were trained under a common, leakage-safe framework
+using 5-fold stratified cross-validation to preserve the rare
+failure-class ratio across folds. F1 was used as the tuning metric given
+the class imbalance. Imbalance was addressed through inverse-frequency
+sample weights for GBC and MLP, and class\_weight= `balanced' for Random
+Forest (Lemaître, Nogueira and Aridas, 2017), ensuring the minority
+failure class had proportionally greater influence during optimisation;
+each RandomizedSearchCV run used n\_iter=50 with random\_state=42.
+Furthermore, F1 was chosen to balance the precision and recall during
+the search phase; cost-optimal threshold tuning in Section 3.2 then
+refines the final operating point deployment.
+
+\reportimage{6.268in}{./media/image37.png}
+
+\reportcaption{Figure 2.7.1 -- Code Snippet for Computing the Class-Imbalance Sample Weights}
+
+\reportimage{6.072in}{./media/image38.png}
+
+\reportcaption{Figure 2.7.2 -- Code Snippet for Stratified 5-Fold Cross-Validation Setup}
+
+\subsubsection{Gradient Boosting
+Classifier}\label{gradient-boosting-classifier}
+
+The GBC is an ensemble method that builds trees, sequentially, each
+correcting the errors of the previous (Friedman, 2001). The model was
+trained using the tree-based preprocessing pipeline. Hyperparameter
+search covered the number of estimators, maximum tree depth, learning
+rate, subsampling ratio, and minimum samples per leaf -- controlling
+learning strength, model complexity, and regularisation. The subsample
+parameter additionally mitigates majority-class dominance by training
+each tree on a random data fraction, with the search selecting an
+optimal value of 0.7. GBC achieved the highest cross-validated F1-score
+of the three models, indicating effective learning for the minority
+failure pattern.
+
+\reportimage{6.270in}{./media/image39.png}
+
+\reportcaption{Figure 2.7.3.1 -- Code Snippet for RandomizedSearchCV Configuration for Gradient Boosting Model (F1-Score Optimisation)}
+
+\subsubsection{Multi-Layer Perceptron
+Classifier}\label{multi-layer-perceptron-classifier}
+
+The Multi-Layer Perceptron Classifier was implemented using scikit-learn
+(Pedregosa et al., 2011). Unlike tree-based models, neural networks
+require log transformation and standardisation due to their sensitivity
+to feature scale and skew. The classifier used early\_stopping=True with
+a validation fraction of 0.1 for optimisation stability. MLPs are
+vulnerable to class imbalance due to cross-entropy loss being dominated
+by the majority class during gradient descent, under-learning the
+failure boundary; inverse-frequency sample weights were passed during
+training to counteract this. MLP outputs are also systematically
+overconfident under imbalance (Niculescu-Mizil and Caruana, 2005), so
+Platt scaling or isotonic regression should be applied before
+deployment.
+
+\reportimage{6.270in}{./media/image40.png}
+
+Its
+hyperparameter search covered the hidden-layer size, activation
+function, regularisation strength (alpha), and initial learning rate,
+whilst the optimiser was fixed to Adam. The sample weights were again
+passed during fitting to improve the sensitivity to the rare positive
+class. Despite performing less strongly than the two ensemble models,
+the MLP still provides a useful neural baseline under the same
+validation framework.
+
+\reportcaption{Figure 2.7.3.2 -- Code Snippet for RandomizedSearchCV Configuration for MLP Classifier with Log-Transformed and Standardised Features}
+
+\subsubsection{Random Forest Classifier}\label{random-forest-classifier}
+
+Random Forest is an ensemble method that constructs multiple decision
+trees on random data and feature subsets, aggregating their predictions
+to improve generalisation and reduce overfitting (Breiman, 2001). The
+model was built on the tree-based preprocessing pipeline. The Random
+Forest was suitable because it is robust to outliers, captures nonlinear
+feature interactions, and performs well on high-dimensional structured
+data without requiring any feature scaling. The imbalance was handled
+with the model's native class\_weight = `balanced' parameter.
+
+\reportimage{6.270in}{./media/image41.png}
+
+The
+randomised search explored the number of trees, maximum depth, minimum
+samples per leaf, maximum number of features considered at each split,
+and the bootstrap setting. These parameters influence the ensemble
+diversity, tree complexity, and generalisation performance.
+
+\reportcaption{Figure 2.7.3.3 -- Code Snippet for RandomizedSearchCV Configuration for Random Forest Model (F1-Score Optimisation)}
+
+\subsubsection{Tuning Summary}\label{tuning-summary}
+
+The tuning stage provided an initial ranking of all three models. The
+Gradient Boosting achieved the highest cross-validated F1-score,
+followed by Random Forest, with MLP ranked third. These results
+suggested that the tree-based ensemble methods were better suited to the
+structure of this dataset under the chosen preprocessing and
+imbalance-handling strategy. However, these scores were used only for
+the development-stage comparison; the final model will be determined in
+Section 3, where broader benchmarking and cost-aware evaluation will be
+carried out.
+
+\Needspace*{33\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2400}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2178}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2160}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2885}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Parameter}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Gradient Boosting}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{MLP}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Random Forest}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+n\_estimators & 200 & - & 200 \\
+max\_depth & 3 & - & 10 \\
+learning\_rate & 0.05 & 0.001 & - \\
+subsample & 0.7 & - & - \\
+min\_samples\_leaf & 20 & - & 5 \\
+hidden\_layer\_sizes & - & (100, 100) & - \\
+activation & - & relu & - \\
+alpha (L2 reg.) & - & 0.1 & - \\
+solver & - & adam & - \\
+max\_features & - & - & log2 \\
+bootstrap & - & - & False \\
+Imbalance Handling & sample\_weights & sample\_weights &
+class\_weight='balanced' \\
+Best CV F1 (pos class) & 0.6998 & 0.5107 & 0.5815 \\
+\end{longtable}
+}
+
+\reportcaption{Table 4 -- Best Hyperparameters Selected by RandomizedSearchCV (n\_iter=20, 5-fold stratified CV, scoring=F1)}
+
+\reportimage{5.637in}{./media/image42.png}
+
+\reportcaption{Figure 2.7.3.4 -- Code Snippet for Aggregating and Comparing Model F1-Scores from Hyperparameter Tuning}
+
+\subsection{Reproducibility}\label{reproducibility}
+
+The model-development stage was designed to be reproducible and
+methodologically consistent. The same random seed, pipeline structure,
+and stratified cross-validation procedure were used for all three
+models, ensuring a fair comparison and clear separation between
+training, tuning, and validation.
+
+\section{Benchmarking and Champion Model Selection}\label{benchmarking-and-champion-model-selection}
+
+This section compares the performance of the three tuned models on the
+held-out validation set. Evaluation uses standard classification
+metrics, along with a cost-aware framework that reflects asymmetric
+operational costs: a false positive (FP) costs £10, whilst a false
+negative (FN) costs £500. The model selection process, therefore,
+prioritises minimising cost and improving failure detection over overall
+accuracy, which is unreliable given the dataset's severe class imbalance
+of approximately 60:1.
+
+\subsection{Validation Set Evaluation}\label{validation-set-evaluation}
+
+Each model was evaluated on the 1,600-sample validation set (27
+positives, 1.69\% prevalence) using a default threshold of 0.5. Metrics
+are reported as point estimates given the small positive class size of
+27 validation instances.
+
+\reportimage{4.914in}{./media/image43.png}
+
+\reportcaption{Figure 3.1.1 -- Code Snippet for Per-Model Validation Evaluation}
+
+\subsubsection{Gradient Boosting
+Classifier}\label{gradient-boosting-classifier-1}
+
+At the default threshold (0.5), GBC achieved a Recall of 0.6667 with a
+Precision of 0.8182, and an F1-score of 0.7347 on the failure class.
+ROC-AUC of 0.9912 and PR-AUC of 0.7775 confirm strong discriminative
+power across all operating thresholds. The confusion matrix shows 18
+true positives, 9 false negatives, and 4 false positives. Whilst the GBC
+achieves the highest precision amongst the three models, its 9 missed
+failures at the default threshold impose a disproportionate operational
+cost, which is addressed through cost-optimal threshold tuning in
+section 3.2
+
+\reportimage{3.523in}{./media/image44.png}
+
+\reportcaption{Figure 3.1.2 -- Validation Metrics and Confusion Matrix for Gradient Boosting Classifier}
+
+\subsubsection{Multi-Layer Perceptron
+Classifier}\label{multi-layer-perceptron-classifier-1}
+
+The MLP achieved the highest Recall at the default threshold: 0.9630,
+detecting 26 of 27 failure instances. This high sensitivity came at the
+cost of a significantly reduced Precision (0.2407), producing 82 false
+positives -- the highest FP count across all models. The resulting
+F1-score of 0.3852 is the lowest of the three at this operating point.
+The ROC-AUC (0.9888) and PR-AUC (0.6228) indicate a strong overall
+discrimination. Still, the high false-positive count at the default 0.5
+cut-off partly reflects the fact that MLP outputs are not inherently
+calibrated probabilities (Niculescu-Mizil and Caruana, 2005), motivating
+the threshold tuning in Section 3.2 and the calibration step recommended
+in Section 4.7.
+
+\reportimage{3.753in}{./media/image45.png}
+
+\reportcaption{Figure 3.1.3 -- Validation Metrics and Confusion Matrix for Multi-Layer Perceptron Classifier}
+
+\subsubsection{Random Forest
+Classifier}\label{random-forest-classifier-1}
+
+The Random Forest achieved a Recall of 0.8519 and a Precision of 0.5000
+at the default threshold, with an F1-score of 0.6301. It produced 4
+false negatives and 23 false positives. ROC-AUC (0.9896) is comparable
+to GBC, whilst the PR-AUC (0.6481) sits between GBC and MLP. RF occupies
+a middle ground: lower precision than GBC, but is superior to MLP, and
+slightly lower recall than MLP, but has better precision.
+
+\reportimage{3.773in}{./media/image46.png}
+
+\reportcaption{Figure 3.1.4 -- Validation Metrics and Confusion Matrix for Random Forest Classifier}
+
+\subsection{Cost-Aware Evaluation}\label{cost-aware-evaluation}
+
+Table 5 compares all three models across key metrics at both default and
+cost-optimal thresholds.
+
+\textbf{Operational cost formula:}
+
+Total Cost = (FP * £10) + (FN * £500)
+
+\Needspace*{23\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1765}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1179}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1282}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1511}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1323}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1324}}
+  >{\centering\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1617}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Metric}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{GBC (θ = 0.5)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{MLP (θ = 0.5)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{RF (θ = 0.5)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{GBC (opt. θ = 0.044)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{MLP (opt. θ=0.419)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{RF (opt. θ=0.079)}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Precision (pos)} & 0.8182 & 0.2407 & 0.5000 & 0.5208 & 0.2143 &
+0.1765 \\
+\textbf{Recall (pos)} & 0.6667 & 0.9630 & 0.8519 & 0.9259 & 1.0000 &
+1.0000 \\
+\textbf{F1-Score (pos)} & 0.7347 & 0.3852 & 0.6301 & 0.6667 & 0.3529 &
+0.3000 \\
+\textbf{ROC-AUC} & 0.9912 & 0.9888 & 0.9896 & - & - & - \\
+\textbf{PR-AUC} & 0.7775 & 0.6228 & 0.6481 & - & - & - \\
+\textbf{FP Count} & 4 & 82 & 23 & 23 & 99 & 126 \\
+\textbf{FN Count} & 9 & 1 & 4 & 2 & 0 & 0 \\
+\textbf{Total Cost @ θ} & £4,540 & £1,320 & £2,230 & £1,230 & £990 &
+£1,260 \\
+\end{longtable}
+}
+
+\reportcaption{Table 5 -- Cost-Aware Comparison of GBC, MLP, and RF at Default and Optimal Thresholds}
+
+The threshold optimisation based on asymmetric misclassification costs
+follows the cost-sensitive learning principles of (Elkan, 2001).
+
+The standard classification metrics treat all the errors equally, which
+is inappropriate in SMI's operational setting. A false negative (missed
+failure) can lead to roadside incidents, regulatory issues, and
+reputational damage to the manufacturer (FN cost = £500), whereas a
+false positive only results in an unnecessary inspection (FP cost =
+£10). This 50:1 cost ratio makes the FN the dominant concern and
+requires a cost-aware evaluation framework.
+
+Two cost perspectives are reported for each mode. Firstly, the
+operational cost at the default 0.5 threshold is calculated directly
+from each model's validation confusion matrix.
+
+Secondly, a cost-optimal threshold is identified by sweeping the
+thresholds from 0.01 to 0.99 and selecting the value that minimises the
+total validation-set cost. This threshold tuning is performed using only
+validation data, ensuring that no information from the held-out test set
+influences model selection.
+
+\reportimage{4.160in}{./media/image47.png}
+
+\reportcaption{Figure 3.2.1 -- Code Snippet Cost-Aware Evaluation Logic for FP/FN Asymmetric Penalties}
+
+\reportimage{3.270in}{./media/image48.png}
+
+\reportcaption{Figure 3.2.2 -- Default vs Optimal Threshold Costs and Model Performance}
+
+\subsubsection{Default-Threshold Cost
+Analysis}\label{default-threshold-cost-analysis}
+
+At the default threshold (0.5), the total operational costs are GBC
+£4,540; MLP £1,320; and RF £2,230. Despite GB\textquotesingle s superior
+F1 score (0.7347), its default-threshold cost of £4,540 is the highest
+of the three models, driven by many missed failures. This underscores
+why operational cost - rather than F1 -- must be the primary selection
+criterion in a safety-critical setting.
+
+\subsubsection{Cost-Optimal Threshold
+Analysis}\label{cost-optimal-threshold-analysis}
+
+By lowering the classification threshold, it increases the recall at the
+expense of precision. Given the 50:1 cost ratio, accepting more false
+positives is operationally more preferred than missing any failures. The
+cost optimal thresholds on the validation set were GB 0.044 (£1,230),
+MLP = 0.419 (£990), and RF = 0.079 (£1,260).
+
+At the MLP's optimal threshold (0.419), the model achieves a perfect
+recall (1.000), detecting all failure cases at the lowest overall cost
+(£990). Its higher optimal threshold compared to GB and RF indicates a
+better probability calibration, requiring a less aggressive threshold by
+lowering it to capture all the failures.
+
+Despite being effective on the validation set, the cost-optimal
+threshold may not perfectly generalise, so ongoing monitoring and
+periodic recalibration would be required in deployment.
+
+\subsection{ROC and Precision-Recall Curve Analysis}\label{roc-and-precision-recall-curve-analysis}
+
+All three models show excellent discrimination with ROC-AUC values above
+0.988. Unlike ROC-AUC, which includes true negatives in its calculation
+and can therefore appear optimistic when the negative class dominates,
+PR-AUC focuses exclusively on the minority class by measuring the
+trade-off between Precision and Recall, making it a more honest
+indicator of failure-detection performance on an imbalanced dataset.
+(Davis and Goadrich, 2006).
+
+From Figure 3.3.2, the ROC-AUC values are near-identical (0.989-0991),
+but the PR view is more diagnostic given the 1.66\% prevalence.
+
+The Gradient Boosting model delivers the strongest precision-recall
+trade-off with the highest PR-AUC (0.777), whilst Random Forest (0.648)
+and MLP (0.623) also perform well above the prevalence baseline. The
+curves confirm that GBC maintains a higher precision at equivalent
+recall levels, which is valuable when false positives still carry an
+operational cost.
+
+In the high-recall region -- which is critical given that a false
+negative is 50 times more costly than a false positive -- the MLP curve
+demonstrates a clear advantage by capturing nearly all failures with
+only a moderate precision penalty. This behaviour -- sustaining
+near-perfect recall with only a moderate precision penalty -- makes MLP
+the most operationally aligned model for SMI's safety-critical context,
+where eliminating missed failures is the dominant objective.
+
+Whilst GBC leads on PR-AUC overall, MLP's near-perfect recall in the
+high-recall region makes it the operationally superior choice under
+SMI's 50:1 cost asymmetry.
+
+\reportimage{4.338in}{./media/image49.png}
+
+\reportcaption{Figure 3.3.1 -- Code Snippet for ROC and Precision-Recall Curve Generation}
+
+\reportimage{6.268in}{./media/image50.png}
+
+\reportcaption{Figure 3.3.2 -- ROC and Precision-Recall Curves for All Three Models (Validation Set)}
+
+\subsection{Champion Model Selection}\label{champion-model-selection}
+
+The Multi-Layer Perceptron is selected as the champion model. Despite a
+lower PR-AUC than GBC (0.6228 vs 0.7775), three operational
+considerations make it the correct choice for SMI's safety-critical
+context.
+
+Firstly, the MLP achieves the lowest total operational cost of £990 at
+its optimal threshold -- below both Gradient Boosting (£1,230) and
+Random Forest (£1,260) -- directly minimising the asymmetric SMI cost
+function (FP * £10 + FN * £500).
+
+Secondly, it achieves perfect recall (1.0000) at this threshold,
+producing zero missed failures on the validation set; given the 50:1
+FN/FP cost ratio, eliminating false negatives is the dominant
+safety-critical objective.
+
+Thirdly, its PR-AUC (0.6228), whilst lower than GBC (0.7775), confirms
+adequate discrimination across all thresholds, and its higher optimal
+threshold (0.419 versus 0.044 for GBC and 0.079 for RF) indicates better
+probability calibration, requiring less aggressive threshold lowering to
+capture all the failures. Test set results (recall = 0.950, cost =
+£4,410) confirm the threshold generalises to unseen data. MLP
+outperforms GBC on operational cost at the deployed threshold -- the
+metric that governs SMI's safety exposure.
+
+Accuracy is excluded as a selection criterion -- under 98.34\% class
+imbalance, a trivial classifier predicting normal for every record
+achieves 98.3\% accuracy whilst detecting zero failures, thus making it
+meaningless in this context.
+
+\section{AI Maintenance Agent Design and Operational Logic}\label{ai-maintenance-agent-design-and-operational-logic}
+
+This section describes the AI maintenance agent built upon the champion
+MLP model selected in Section 3. The agent processes SMI's unlabelled
+operational feed and maps each vehicle's failure probability to one of
+three maintenance actions, designed around an asymmetric cost structure
+(FN = £500, FP = £10) established in Section 1.10.
+
+\subsection{Agent Architecture Overview}\label{agent-architecture-overview}
+
+\textbf{The Agent operates as a four-stage pipeline:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Raw diagnostic snapshots from the operational feed are ingested first
+  and cleaned using the same string-replacement and type-correction
+  steps that are applied during the training phase
+\item
+  The data is transformed but never refitted via the training-only MLP
+  preprocessing pipeline (median imputation 🡪 log1p 🡪 variance threshold
+  🡪 StandardScaler), ensuring zero data leakage from the deployment set.
+\item
+  The champion MLP model generates a continuous failure probability
+  score P(failure) ∈ {[}0,1{]} per record via predict\_proba().
+\item
+  Each score is mapped to a maintenance action using a two-threshold
+  decision rule, with a rationale string and expected cost estimate
+  appended before export to a CSV file.
+\end{enumerate}
+
+
+\subsection{Decision Logic and Threshold
+Calibration}\label{decision-logic-and-threshold-calibration}
+
+The agent uses two probability thresholds that are derived from the
+validation data only to partition the action space into three mutually
+exclusive tiers. No test-set information was used in the threshold
+selection.
+
+\reportimage{4.762in}{./media/image51.png}
+
+\reportcaption{Figure 4.1.1 -- Code Snippet for Three-Tier Maintenance Decision Logic}
+
+\reportimage{4.192in}{./media/image52.png}
+
+\reportcaption{Figure 4.1.2 -- Agent Decision Thresholds and Maintenance Action Criteria}
+
+Lower threshold (θ\_low=0.419) -- Identified in section 3.2 by
+evaluating 200 candidate threshold values on the validation set and
+selecting the point that minimises the total operational cost (FP * £10
++ FN * £500). The cost-minimisation objective naturally pushes the
+decision boundary well below the 0.5 default, as the FN penalty is 50
+times the FP penalty.
+
+The upper threshold θ\_high=0.75 was derived from the cost-ratio
+asymmetry (FN/FP = 500/10 = 50). At p = 0.75, the expected cost of
+inaction (0.75 * £500 = £375) is 37.5 times the inspection cost of £10,
+making immediate escalation unambiguously justified. A sensitivity
+sweeps over candidate thresholds (0.70, 0.75, 0.80, 0.85) on the
+validation set confirmed θ=0.75 as optimal: it achieved 34\% A2
+precision (23/67) whilst capturing 85\% of true failures (23/27),
+whereas 0.85 raised precision marginally but missed an additional four
+failures -- an unacceptable trade-off given £500 FN cost.
+
+\Needspace*{13\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1967}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1628}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2360}}
+  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4045}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Action}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Condition}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Threshold Basis}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Interpretation}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A0 -- Continue Monitoring & P(failure) $<$ 0.419 & Cost-optimal
+θ\_low (validation sweep) & The probability of failure below the
+decision boundary; continue normal operation monitoring. \\
+A1 -- Schedule Inspection & 0.419 $\leq$ P(failure) $<$ 0.75
+& Upper limit from cost-ratio argument (FN/FP=50) & The elevated failure
+probability; plan a non-urgent inspection within the next maintenance
+window. \\
+A2 -- Immediate Intervention & P(failure) $\geq$ 0.75 &
+High-confidence escalation derived from cost asymmetry & High-confidence
+failure signal; remove the vehicle from service immediately and get the
+safety team to check the failure. \\
+\end{longtable}
+}
+
+\reportcaption{Table 6 -- Maintenance Action Rules Based on Failure Probability Thresholds}
+
+The decision logic reflects the cost-sensitive framework of (Elkan,
+2001), whereby the classification threshold is adjusted to minimise
+expected operational cost rather than defaulting to 0.5.
+
+\subsection{Per-Decision Rationale}\label{per-decision-rationale}
+
+Each agent decision is accompanied by a programmatically generated
+rationale that encodes four elements: the exact failure probability
+score, the threshold triggered and in which direction, a plain-language
+description of the recommended action, and the expected/avoided cost in
+pounds sterling. This ensures all the decisions are fully interpretable
+and auditable by the fleet operations personnel and the safety team,
+without needing knowledge of the underlying model itself.
+
+\reportimage{4.557in}{./media/image53.png}
+
+\reportcaption{Figure 4.2.1 -- Code Snippet for Generating Agent Inference, Action Assignment, and Expected-Cost Generation}
+
+\reportimage{6.270in}{./media/image54.png}
+
+\reportcaption{Figure 4.2.2 -- Sample Agent Output Showing Recommended Actions, Rationales, and Expected Costs}
+
+\subsection{Operational Cost Accounting}\label{operational-cost-accounting}
+
+The AI agent computes a per-record expected cost estimate using the
+formula in Table 6, which varies by the action tier to reflect SMI's
+asymmetric cost context.
+
+\Needspace*{13\baselineskip}
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1269}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2391}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1974}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1700}}
+  >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2666}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\centering
+\textbf{Action}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Trigger}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Cost Basis}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Expected Cost (£)}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\textbf{Rationale}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A0 & P $<$ 0.419 & P * £500 (FN risk) & P(failure) * £500 & Low
+risk: residual FN cost still tracked \\
+A1 & 0.419 $\leq$ P $<$ 0.75 & £10 (inspection) + P * £500
+(residual) & 10 + P(failure) * £500 & Inspection cost plus the residual
+FN risk \\
+A2 & P $\geq$ 0.75 & £10 (intervention) + P * £500 (residual & 10
++ P(failure) * £500 & Intervention cost: high-confidence failure, the
+cost is largely unavoidable \\
+\end{longtable}
+}
+
+\reportcaption{Table 7 -- Cost Model for A0, A1, and A2 Maintenance Actions}
+
+\reportimage{5.619in}{./media/image55.png}
+
+\reportcaption{Figure 4.3.1 -- Code Snippet for Agent Operational Cost Report for the Full Operational Feed}
+
+\reportimage{4.101in}{./media/image56.png}
+
+\reportcaption{Figure 4.3.2 -- Agent Operational Cost Report for the Full Operational Feed}
+
+Across the 200 diagnostic snapshots, the agent produced a total expected
+cost of £15,955.03 -- a mean of £79.78 per vehicle. From a business
+perspective, this represents the cost of proactive risk management
+rather than reactive breakdown response.
+
+The A2 tier alone accounts for £8,123.15 (51\%) of total expected cost
+despite covering only 17 vehicles, showing how a small number of
+high-risk assets can dominate operational expenditure when the failure
+consequences are severe. In terms of SMI, the strategic implication is
+considerably cheaper than the regulatory penalties, reputational damage,
+and roadside incident costs that undetected braking system failures
+would generate.
+
+The A1 inspection tier, at £2,919.07 across 10 vehicles, represents a
+modest and predictable maintenance overhead that fits within the normal
+fleet management budgets.
+
+Under the reactive baseline where no predictive capability is deployed,
+the 27 flagged vehicles would remain in service until failure -- the
+avoided cost of those incidents far exceeds the £15,955.03 expected cost
+of the agent's recommendations, thus making the business case for
+deployment straightforward.
+
+\subsection{Agent Output and CSV Export}\label{agent-output-and-csv-export}
+
+\reportimage{5.016in}{./media/image57.png}
+
+\reportcaption{Figure 4.4.1 -- Code Snippet for Agent Output visualisation}
+
+\reportimage{4.690in}{./media/image58.png}
+
+\reportcaption{Figure 4.4.2 -- Code Snippet for Agent Output visualisation}
+
+\reportimage{4.571in}{./media/image59.png}
+
+\reportcaption{Figure 4.4.3 -- Code Snippet for Agent Output visualisation}
+
+\reportimage{6.268in}{./media/image60.png}
+
+\reportcaption{Figure 4.4.4 -- AI Maintenance Agent: Operational Feed Output Summary}
+
+The code above generates three visualisations to validate the behaviour
+across the operational feed:
+
+\begin{itemize}
+\item
+  \textbf{Score Distribution by action tier:} The histogram plot shows
+  the probability score distribution within each action band. Confirming
+  that the three tiers are meaningfully populated and that the
+  thresholds are producing the expected partition of the score space.
+\item
+  \textbf{Action distribution:} A bar chart showing the proportion of
+  records that are assigned to each tier (A0, A1, A2). Many records are
+  A0, a smaller proportion are A1, and a small number of high-confidence
+  failures are A2, which is consistent with the 1.66\% positive rate
+  observed during training.
+\item
+  \textbf{Per-record- expected cost:} A sorted scatter plot of the
+  expected cost for each record. Allowing the fleet operators to
+  identify the highest-risk vehicles in the current operational feed
+  briefly.
+\end{itemize}
+
+\reportimage{4.575in}{./media/image61.png}
+
+\reportcaption{Figure 4.4.5 -- AI Maintenance Agent Output: CSV Export and Summary Statistics Code Snippet}
+
+\reportimage{4.820in}{./media/image62.png}
+
+\reportcaption{Figure 4.4.6 -- AI Maintenance Agent CSV Output Preview Showing Model Scores, Recommended Actions, Decision Rationales and Expected Costs}
+
+This code exports the mandatory deliverable CSV file containing five
+columns: record\_id, model\_score, recommended\_action,
+decision\_rationale, and an additional expected\_cost field surfacing
+the per-record cost estimate for fleet prioritisation.
+
+\subsection{Final Test Set Evaluation}\label{final-test-set-evaluation}
+
+The champion MLP model was evaluated on the held-out common test set
+using the cost-optimal threshold θ = 0.419, derived from the validation
+dataset. The test was not used at any point during the training,
+preprocessing, tuning, or threshold calibration -- it is strictly a
+final read-once reporting step.
+
+\reportimage{4.068in}{./media/image63.png}
+
+\reportcaption{Figure 4.5.1 -- Final Test Set Evaluation of Champion MLP Model at Cost-Optimal Threshold Code}
+
+\reportimage{3.448in}{./media/image64.png}
+
+\reportcaption{Figure 4.5.2 -- Final Test Set Evaluation of Champion MLP Model at Cost-Optimal Threshold}
+
+\reportimage{4.612in}{./media/image65.png}
+
+\reportcaption{Figure 4.5.3 -- Test Set Confusion Matrix for the Champion MLP Model at Cost-Optimal Threshold Code Snippet}
+
+\reportimage{3.305in}{./media/image66.png}
+
+\reportcaption{Figure 4.5.4 -- Test Set Confusion Matrix for the Champion MLP Model at Cost-Optimal Threshold Code Snippet}
+
+As shown in this test set confusion matrix, the model correctly
+identifies 152 out of 160 failure cases (recall = 0.950), with only 8
+missed failures (FN), whilst generating 41 false positives -- an
+operationally acceptable trade-off given the 50x cost asymmetry between
+FN and FP errors. The total-set operational cost of (8 x £500) + (41 x
+£10) = £4,410, confirming that the cost-optimal threshold generalises
+effectively to unseen data, with performance consistent with the
+validation-set findings in Section 3, providing evidence that the model
+does not experience overfitting and that the deployment threshold is
+stable.
+
+\subsection{Deployment Considerations and Risk Discussion}\label{deployment-considerations-and-risk-discussion}
+
+The agent is designed for practical development within SMI's fleet
+operations, but the implementation risks and operations requirements
+must be addressed before being fully deployed and used during
+production.
+
+\textbf{Implementation risks}
+
+The primary risk is the absence of a defined A2 escalation protocol,
+i.e., without a documented procedure -- covering who receives the alert,
+the vehicle withdrawal process, and how the case is tracked to
+resolution, the A2 recommendations risk being deprioritised under
+operational pressure, directly undermining the safety case for the
+system.
+
+The secondary risk is the data pipeline latency, whereby the agent would
+assume the diagnostic snapshots are available in near real-time, but
+delays between the sensor data collections and agent inference could
+mean that the vehicle, already in a failure state, continues to operate.
+Integrating with SMI's fleet management system via an API endpoint
+should be the immediate next step in engineering before the deployment
+stage.
+
+The third risk is that if a snapshot contains entirely missing sensor
+values, the agent defaults to A1 as a conservative fail-safe.
+
+\textbf{Model Uncertainty}
+
+The MLP classifiers do not produce inherently calibrated probability
+outputs, meaning that the scores driving A1 and A2 decisions may be
+systematically over- or underconfident. For the SMI engineers relying on
+these scores alone to prioritise vehicle withdrawals, or worse,
+mis-calibrated probabilities could result in the wrong vehicles being
+escalated for investigation. A reliability diagram should be validated
+before deployment, by using either a type of scaling or regression that
+is applied to the validation set if the calibration is found to be poor.
+
+\textbf{Class Imbalance Challenges}
+
+The model was trained with a 1.66\% failure rate, meaning that the
+failure class is represented by 133 of 8,000 training observations. In
+deployment, this increases the risk in terms of borderline cases where
+the vehicles with partial sensor faults that do not yet meet the failure
+threshold are systematically assigned to A0. The fleet engineers should
+consider any A0 record with a score ranging from 0.3 to 0.419 as a
+watch-list candidate requiring a manual review, since they sit below the
+decision boundary and carry non-trivial residual FN cost.
+
+\textbf{Distribution Shift}
+
+If SMI'S operational fleet enters a high-risk period, like adverse
+weather, an ageing vehicle cohort, or a new vehicle model with different
+sensor behaviour, the failure rate may rise above the training baseline,
+and current thresholds will underperform. The fleet managers should
+treat θ\_low and θ\_high as operational parameters that require a
+quarterly review by the Fleet Systems Division, not fixed constants, and
+should monitor the A1/A2 flag rate as an early indicator of
+distributional change.
+
+
+\textbf{Monitoring Requirements and Feedback Loops}
+
+All A1 and A2 recommendations should be logged against the confirmed
+engineering findings, enabling the Fleet Systems Division to track fault
+confirmation rates, whilst monitoring the FN rate drift over time, and
+produce evidence of cost savings for senior stakeholders. Without this
+feedback infrastructure, model degradation due to sensor drift or fleet
+composition changes will go undetected.
+
+To support auditability and engineer trust, explainability methods such
+as SHAP values or permutation importance should be applied to the
+champion model's outputs, revealing which sensor features most influence
+each prediction and providing a defensible audit trail for A2 escalation
+decisions (Lundberg and Lee, 2017). Without such transparency, SMI
+engineers cannot challenge or override model recommendations -- a
+significant liability in a safety-critical context.
+
+\clearpage
+\section{References}\label{references}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Breiman, L. (2001). Random Forests. \emph{Machine Learning},
+  {[}online{]} 45(1), pp.5--32.
+  doi:\url{https://doi.org/10.1023/A:1010933404324}.
+\item
+  Davis, J. and Goadrich, M. (2006). The relationship between
+  precision-recall and ROC curves. {[}online{]} Pittsburgh,
+  Pennsylvania, USA: Association for Computing Machinery, pp.233--240.
+  doi:\url{https://doi.org/10.1145/1143844.1143874}.
+\item
+  Elkan, C. (2001). The foundations of cost-sensitive learning. In:
+  \emph{Lawrence Erlbaum Associates Ltd}. pp.973--978.
+\item
+  Friedman, J.H. (2001). Greedy function approximation: A gradient
+  boosting machine. \emph{The Annals of Statistics}, 29(5).
+  doi:\url{https://doi.org/10.1214/aos/1013203451}.
+\item
+  He, H. and Garcia, E.A. (2009). Learning from Imbalanced Data.
+  \emph{Knowledge and Data Engineering, IEEE Transactions on}, 21,
+  pp.1263--1284. doi:\url{https://doi.org/10.1109/TKDE.2008.239}.
+\item
+  Lemaître, G., Nogueira, F. and Aridas, C.K. (2017). Imbalanced-learn:
+  A Python Toolbox to Tackle the Curse of Imbalanced Datasets in Machine
+  Learning. \emph{Journal of Machine Learning Research}, {[}online{]}
+  18(17), pp.1--5. Available at: \url{http://jmlr.org/papers/v18/16-365.html}
+  {[}Accessed 13 Apr. 2026{]}.
+\item
+  Lundberg, S.M. and Lee, S.-I. (2017). A unified approach to
+  interpreting model predictions. In: I. Guyon, U. Von Luxburg, S.
+  Bengio, H. Wallach, R. Fergus, S. Vishwanathan and R. Garnett, eds.
+  {[}online{]} Curran Associates, Inc. Available at:
+  \url{https://proceedings.neurips.cc/paper_files/paper/2017/file/8a20a8621978632d76c43dfd28b67767-Paper.pdf}.
+\item
+  Niculescu-Mizil, A. and Caruana, R. (2005). Predicting good
+  probabilities with supervised learning. {[}online{]} Bonn, Germany:
+  Association for Computing Machinery, pp.625--632.
+  doi:\url{https://doi.org/10.1145/1102351.1102430}.
+\item
+  Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B.,
+  Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V.,
+  Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M.
+  and Duchesnay, É. (2011). Scikit-learn: Machine Learning in Python.
+  \emph{Journal of Machine Learning Research}, {[}online{]} 12(85),
+  pp.2825--2830. Available at:
+  \url{https://jmlr.org/papers/v12/pedregosa11a.html} {[}Accessed 13 Apr.
+  2026{]}.
+\item
+  Susto, G.A., Schirru, A., Pampuri, S., McLoone, S. and Beghi, A.
+  (2015). Machine Learning for Predictive Maintenance: A Multiple
+  Classifier Approach. \emph{IEEE Transactions on Industrial
+  Informatics}, 11(3), pp.812--820.
+  doi:\url{https://doi.org/10.1109/tii.2014.2349359}.
+\end{enumerate}
+
+\clearpage\textbf{Originality and Use of Generative Artificial Intelligence
+Statement}
+
+\section*{Declaration of Generative AI
+Use}\addcontentsline{toc}{section}{Declaration of Generative AI
+Use}\label{declaration-of-generative-ai-use}
+
+(delete one of the below as appropriate)\textbf{:}~
+
+I \textbf{DID} use Generative AI in the development, writing, or editing
+of this assignment.~
+
+If you DID use Generative AI, please give detailed responses in the Use
+of Generative AI section.
+
+If you DID NOT use generative AI, read the submission statement and
+submit this document with your assignment.
+
+\section*{Use of Generative AI}\addcontentsline{toc}{section}{Use of Generative AI}\label{use-of-generative-ai}
+
+\textbf{Generative AI Tools} - Specify the tools (e.g. ChatGPT, Copilot)
+and the purposes for using Generative AI. Clearly explain how the AI
+assisted in the development, writing, or editing processes.~
+
+\subsection*{Your Response:}
+
+Claude was used throughout the assignment. It assisted me in two primary
+ways: by generating and refining Python Source Code for the Jupyter
+Notebook implementation, and reviewing the technical report to identify
+gaps or missing information relative to the coursework specification.
+
+\textbf{Extent of Generative AI Use} - Outline the sections or parts of
+the assignment that were developed, written, or edited with the
+assistance of Generative AI technology.~
+
+\subsection*{Your Response:}
+
+Claude was used in the following areas: 1) the Jupyter Notebook code,
+including the preprocessing pipeline, model training and hyperparameter
+turning logic, cost-aware evaluation functions, and AI maintenance agent
+implementation -- Claude was used to generate the initial code
+structures, debug errors, and refine logic; (2) The technical report --
+Claude was used to review drafted sections and flag missing content
+against the specification. All theoretical understanding, model
+selection rationale, and cost-aware reasoning. EDA interpretation,
+written analysis, and report writing were developed entirely by me
+without any AI assistance.
+
+\textbf{Examples of Generative AI Use -} Provide two or three examples
+of AI prompts you used.
+
+\subsection*{Your Response:}
+
+1 . ``Here is my preprocessing pipeline code -- it's throwing a
+ValueError during the stratified split. Can you identify and fix the
+error?''
+
+2 . ``Here is my GBC hyperparameter tuning block -- can you refine this
+to use RandomizedSearchCV with stratified 5-fold CV and sample weights
+passed correctly?''
+
+3 . ``Here is my Section 3 draft -- based on the coursework
+specification, is there any required content I have missed or not
+addressed sufficiently?''
+
+\textbf{Reflection on Generative AI Use} - Reflect on how Generative AI
+technology contributed to the assignment, including its limitations and
+advantages in the context of the coursework.~
+
+\subsection*{Your Response:}
+
+Claude was a useful tool for accelerating code development and catching
+implementation errors. It also helped ensure the report covered all the
+required specification points. However, it cannot run code or access my
+dataset, so all outputs required manual testing and verification.
+Critically, all theoretical development -- including the cost-sensitive
+learning framework, threshold derivation rationale, champion model
+justification, and agent decision logic -- was my own independent work.
+I maintained full academic responsibility for the content, accuracy, and
+integrity of this submission throughout.
+
+\section*{Submission Statement}\addcontentsline{toc}{section}{Submission Statement}\label{submission-statement}
+
+\begin{itemize}
+\item
+  By including this statement in my coursework submission, I attest that
+  the information provided in this statement is accurate and complete to
+  the best of my knowledge.
+\item
+  I understand that to use the work and ideas of others, including
+  AI-generated output, without complete acknowledgement, is considered
+  academic misconduct by LSBU.~~
+\item
+  I confirm that this submission is all my own, original work and that
+  all sources, summaries, paraphrases and quotes are fully referenced,
+  as required by the LSBU Academic Regulations.
+\item
+  I understand that providing false information is a violation of the
+  LSBU Academic Regulations and may result in academic and disciplinary
+  consequences.~
+\end{itemize}
+
+\end{document}

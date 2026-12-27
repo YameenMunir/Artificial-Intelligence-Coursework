@@ -9,6 +9,8 @@ unnecessary inspection).
 
 **Student ID:** 4214293
 
+**Report:** [CSI_6_ARI_2526_CW2_4214293.pdf](CSI_6_ARI_2526_CW2_4214293.pdf) (typeset in LaTeX; source in [report_latex/](report_latex/))
+
 ## Repository structure
 
 ```
@@ -22,6 +24,10 @@ unnecessary inspection).
 │   ├── CSI_6_ARI_2526_CW2_CODE_4214293.ipynb  # Full analysis, modelling and agent notebook
 │   ├── fig7_kde_class_overlay.png
 │   └── fig8_violin_log_scale.png
+├── report_latex/
+│   ├── report.tex                      # LaTeX source of the report (compile with XeLaTeX)
+│   └── media/                          # Figures used by the report
+├── CSI_6_ARI_2526_CW2_4214293.pdf      # Technical report
 └── README.md
 ```
 
@@ -144,11 +150,11 @@ criteria entirely.
 
 **The best-scoring model on standard metrics was not the cheapest to operate.**
 Gradient Boosting had the strongest ROC-AUC (0.9912), PR-AUC (0.7775), and by far
-the best F1 (0.7347) at its own optimal threshold — on paper the strongest
+the best F1 (0.7347) at the default threshold — on paper the strongest
 classifier. Yet the MLP was crowned champion because, once thresholds are tuned to
 the £10/£500 cost asymmetry, it reaches perfect recall (1.0) at a lower total cost
 (£990 vs. £1,230), missing 0 of 27 validation failures at the expense of more false
-alarms (82 FP vs. 9 FP for GBM). This is the central lesson of the cost-aware
+alarms (99 FP vs. 23 FP for GBM). This is the central lesson of the cost-aware
 framing: **which model "wins" depends entirely on the cost function**, not on
 generic classification metrics — a model that is statistically weaker can be
 operationally superior when false negatives are 50x more expensive than false
